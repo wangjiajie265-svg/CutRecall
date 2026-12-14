@@ -1,0 +1,54 @@
+[
+  {
+    "name": "clean",
+    "marginMs": 0,
+    "known": 630,
+    "unknown": 118,
+    "proposed": 630,
+    "correct": 630,
+    "falseInsert": 0,
+    "regions": 12,
+    "precision": 1,
+    "recall": 1,
+    "oracleOffsetRecall": 0.11746031746031746
+  },
+  {
+    "name": "clean",
+    "marginMs": 500,
+    "known": 582,
+    "unknown": 106,
+    "proposed": 582,
+    "correct": 582,
+    "falseInsert": 0,
+    "regions": 12,
+    "precision": 1,
+    "recall": 1,
+    "oracleOffsetRecall": 0.12027491408934708
+  },
+  {
+    "name": "noisy",
+    "marginMs": 0,
+    "known": 630,
+    "unknown": 118,
+    "proposed": 630,
+    "correct": 630,
+    "falseInsert": 0,
+    "regions": 12,
+    "precision": 1,
+    "recall": 1,
+    "oracleOffsetRecall": 0.11746031746031746
+  },
+  {
+    "name": "noisy",
+    "marginMs": 500,
+    "known": 582,
+    "unknown": 106,
+    "proposed": 582,
+    "correct": 582,
+    "falseInsert": 0,
+    "regions": 12,
+    "precision": 1,
+    "recall": 1,
+    "oracleOffsetRecall": 0.12027491408934708
+  }
+]

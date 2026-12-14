@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; worker-src blob:; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>CutRecall 剪迹 · 音频字幕迁移</title>
+<style>/* STYLE */</style>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand"><svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#5539ec"/><path d="M7 12h6c7 0 7 16 14 16h6M7 28h6c7 0 7-16 14-16h6" stroke="white" stroke-width="4.6" fill="none"/><path d="M23 23q2 5 5 5h5" stroke="#8cf6d9" stroke-width="4.6" fill="none"/></svg>CutRecall <small>剪迹</small></div>
+  <div class="tools"><span class="local" data-icon="lock">本机处理</span>
+    <button id="demo" class="quiet" data-icon="refresh" title="重新打开示例，放弃当前工作区更改">重载示例</button>
+    <button id="open" data-icon="add">导入素材</button>
+    <div class="export"><button class="primary" id="save" data-icon="save" aria-expanded="false" aria-controls="exports">导出<span class="wide">结果</span>⌄</button>
+      <div id="exports" hidden><button id="srt" data-icon="cc">新版字幕 · SRT</button><button id="json" data-icon="file">剪辑报告 · JSON</button></div>
+    </div>
+  </div>
+</div></header>
+<main class="wrap">
+  <section class="heading">
+    <div class="project"><div class="eyebrow">音频字幕迁移 <span id="sample">示例工程</span></div><h1 id="name">正在载入…</h1></div>
+    <div class="stats">
+      <div><small>新版匹配时长</small><strong id="rate">—</strong></div>
+      <div><small>匹配片段</small><strong id="count">—</strong></div>
+      <div><small>可导出字幕</small><strong id="ready">—</strong></div>
+      <div><small>待复核</small><strong id="review">—</strong></div>
+    </div>
+  </section>
+  <section class="deck">
+    <div class="deckHead"><h2 data-icon="map">剪辑映射</h2>
+      <div class="legend"><span><i></i>匹配片段</span><span><i class="hash"></i>未匹配</span><span class="wide" id="reuse"></span></div>
+    </div>
+    <div id="tracks">
+      <div class="track"><b>A</b><span>原版</span><time id="durationA"></time></div>
+      <div class="track"><b>B</b><span>新版</span><time id="durationB"></time></div>
+      <div class="viewport">
+        <canvas id="map" aria-label="上方为原版，下方为新版，色带连接对应的声波片段。点击色带选中片段，也可以用下方列表选择。"></canvas>
+        <div class="head" id="headA"></div><div class="head" id="headB"></div>
+      </div>
+    </div>
+    <div class="transport">
+      <button class="skip" id="prev" data-icon="prev" aria-label="上一段"></button>
+      <button class="start" id="play" aria-label="播放新版选段"></button>
+      <button class="skip" id="next" data-icon="next" aria-label="下一段"></button>
+      <div class="segment"><button class="active" id="dst">听新版</button><button id="src">听原版</button></div>
+      <time id="clock">00:00.00</time>
+      <input type="range" min="0" max="1000" value="0" id="scrub" aria-label="选段内定位">
+      <div class="metric" id="detail"></div>
+    </div>
+  </section>
+  <section class="panels">
+    <article>
+      <div class="panelHead"><h2 data-icon="clips">新版片段</h2><span id="parts"></span></div>
+      <div id="clips" class="scroll"></div>
+    </article>
+    <article>
+      <div class="panelHead"><h2 data-icon="cc">字幕校对</h2><div class="filters">
+        <button id="output" class="active">可导出</button><button id="pending">待复核</button><button id="dropped">未使用</button>
+      </div></div>
+      <div id="captions" class="scroll"></div>
+    </article>
+  </section>
+  <footer><span>CutRecall 0.1 · 本地离线版</span><button id="guide" class="quiet" data-icon="info">使用说明与音频来源</button></footer>
+</main>
+<dialog id="importer"><form id="files">
+  <h2>导入素材</h2>
+  <p>选择同一段录音的两个版本。支持删减、插入、调序与复用，请保持原速。文件只在当前页面处理。</p>
+  <label>① 原版音频<input required type="file" id="original" accept="audio/*,.wav,.m4a,.ogg,.mp3,.flac"></label>
+  <label>② 新版音频<input required type="file" id="target" accept="audio/*,.wav,.m4a,.ogg,.mp3,.flac"></label>
+  <label>③ 原版字幕 · UTF-8 SRT（可选）<input type="file" id="subtitle" accept=".srt"></label>
+  <small>音频每份限 15 分钟、80 MB。建议使用 WAV 或 MP3。导入成功后会替换当前内容，请先导出需要保留的修改。</small>
+  <p class="error" id="error" role="alert"></p>
+  <div class="actions"><button type="button" data-close>取消</button><button type="submit" class="primary">开始匹配</button></div>
+</form></dialog>
+<dialog id="edit"><form id="editor"><h2 id="editTitle">复核字幕</h2>
+  <p id="hint"></p>
+  <button type="button" data-icon="play" id="hear">试听当前范围</button>
+  <label>字幕文本<textarea id="text" required rows="3"></textarea></label>
+  <div class="fields"><label>新版起点 · 秒<input id="from" type="number" required min="0" step=".001"></label><label>新版终点 · 秒<input id="to" type="number" required min="0" step=".001"></label></div>
+  <p id="errorEdit" class="error" role="alert"></p>
+  <div class="actions"><button type="button" data-close>取消</button><button class="primary" type="submit">确认并纳入导出</button></div>
+</form></dialog>
+<dialog id="about">
+  <h2>使用说明</h2>
+  <p>用原版和剪辑版音频找回剪辑关系。导入原版 SRT 后，完整保留的字幕会跟随声音移动，复用的语句可以出现多次。点击色带或片段定位，切换原版与新版对听。按空格播放或暂停。</p>
+  <p>仅保留部分的字幕需要试听、改写并确认。未使用的字幕只出现在报告中。匹配时长是新版中找到对应声音的比例，不代表准确率。停顿、短片段、同音重复、变速或混音都可能影响结果。导出前请核对剪辑边界。</p>
+  <p>试听为 8 kHz 单声道。刷新或关闭页面会清除工作区。导出报告含文件名和字幕，请谨慎分享。</p>
+  <p>示例音频节选自 LibriVox 公有领域录音《Alice's Adventures in Wonderland》第一、二章，朗读者 Kristen McQuillin、Brad Bush。示例中文字幕为节选意译。</p>
+  <div class="actions"><button data-close>知道了</button></div>
+</dialog>
+<div id="progress" role="status" hidden>正在比对两条音轨…</div>
+<script id="engine">/* ENGINE */</script>
+<script id="bundle" type="application/json">/* BUNDLE */</script>
+<script>/* APP */</script>
+</body></html>
